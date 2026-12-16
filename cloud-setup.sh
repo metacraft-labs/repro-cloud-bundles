@@ -92,9 +92,11 @@ echo "cebp: restore done in ${RESTORE_S}s"
 # session), so check the outcome here and say it loudly.
 LATEST_JSON=$(curl --proto '=https' -fsS "https://raw.githubusercontent.com/$REPO/$REF/$BUNDLE/x86_64-linux/latest.json")
 REPRO_PATH=$(printf '%s' "$LATEST_JSON" | grep -o '"repro": *"/nix/store/[^"]*"' | head -1 | sed 's/.*"\(\/nix\/store\/[^"]*\)"/\1/')
+DEVENV=$(printf '%s' "$LATEST_JSON" | grep -o '"/nix/store/[a-z0-9]*-repro-bundle-[^"]*-env\.sh"' | head -1 | tr -d '"')
 WS_DIR=$(printf '%s' "$LATEST_JSON" | grep -o '"workspace_dir": *"[^"]*"' | head -1 | sed 's/.*: *"\(.*\)"/\1/')
 RESTORE_OK=true; WHY=""
 [ -n "$REPRO_PATH" ] && [ -x "$REPRO_PATH/bin/repro" ] || { RESTORE_OK=false; WHY="$WHY repro($REPRO_PATH) missing;"; }
+[ -n "$DEVENV" ] && [ -r "$DEVENV" ] || { RESTORE_OK=false; WHY="$WHY dev shell env($DEVENV) missing;"; }
 [ -n "$WS_DIR" ] && [ -d "$WS_DIR" ] || { RESTORE_OK=false; WHY="$WHY workspace($WS_DIR) missing;"; }
 [ -d "$REPRO_STORE_ROOT/action-cache" ] || { RESTORE_OK=false; WHY="$WHY action cache missing;"; }
 if [ "$RESTORE_OK" = true ]; then echo "cebp: RESTORE OK"; else
@@ -109,7 +111,9 @@ REPRO_BIN=${REPRO_PATH:+$REPRO_PATH/bin}
 cat > "$OUT/env.sh" <<ENV
 export REPRO_STORE_ROOT=/var/tmp/cebp/repro-store
 [ -e "\$HOME/.nix-profile/etc/profile.d/nix.sh" ] && . "\$HOME/.nix-profile/etc/profile.d/nix.sh"
-[ -e /etc/profile.d/zz-repro-bundle.sh ] && . /etc/profile.d/zz-repro-bundle.sh
+# The bundle's primary dev shell (nim, just, compilers, NIM_LIBVTERM_ZLIB_*): the same
+# environment the bundle's cache was warmed in.
+[ -r "$DEVENV" ] && . "$DEVENV"
 export PATH="$OUT/bin:\$PATH${REPRO_BIN:+:$REPRO_BIN}"
 ENV
 for rc in "$HOME/.bashrc" "$HOME/.profile"; do
@@ -130,7 +134,7 @@ cat > "$OUT/setup.json" <<JSON
  "nix_s":$NIX_S,"resolve_s":$RESOLVE_S,"restore_s":$RESTORE_S,"total_s":$TOTAL_S,
  "disk_used_before_gib":$DISK_BEFORE,"disk_used_after_gib":$(gib_used),"disk_avail_after_gib":$(gib_avail),
  "nix_store_gib":${NIX_STORE_GIB:-0},"mem_used_gib":$(mem_used_gib),
- "restore_ok":$RESTORE_OK,"activate":"$ACTIVATE","restore_problem":"${WHY# }",
+ "restore_ok":$RESTORE_OK,"dev_env":"$DEVENV","activate":"$ACTIVATE","restore_problem":"${WHY# }",
  "repro":"$REPRO","repro_version":"$REPRO_VERSION",
  "finished":"$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
 JSON
