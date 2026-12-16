@@ -17,7 +17,8 @@
 #   cebp test  [ARGS]  `repro exec -- repro test` in the workspace, timed, with a cache report;
 #                      appends a JSON line to ~/.cebp/runs.jsonl and prints it.
 #   cebp report        print setup metrics and every recorded run.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "cebp: failed at line $LINENO: $BASH_COMMAND (exit $?)" >&2' ERR
 WS=${CEBP_WS:-/var/tmp/cebp/ws}
 export REPRO_STORE_ROOT=${REPRO_STORE_ROOT:-/var/tmp/cebp/repro-store}
 OUT=${CEBP_OUT:-$HOME/.cebp}
@@ -48,7 +49,7 @@ case "$cmd" in
     ;;
   test)
     D=$(pwd); case "$D" in "$WS"/*) ;; *) echo "cebp: run from inside $WS/<repo> (see 'cebp enter')" >&2; exit 1;; esac
-    N=$(( $(wc -l < "$OUT/runs.jsonl" 2>/dev/null || echo 0) + 1 ))
+    N=$(( $(cat "$OUT/runs.jsonl" 2>/dev/null | wc -l) + 1 ))
     R="$OUT/run$N-report.json"; LOG="$OUT/run$N.log"
     PEAK_BEFORE=$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
     T0=$(date +%s.%N)
