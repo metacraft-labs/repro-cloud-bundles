@@ -1,0 +1,47 @@
+{
+  "schema": "reprobuild.store-bundle.v2",
+  "half": "native-store",
+  "bundleId": "e06314e305accf7a4a680eef460c3ddf",
+  "archive": {
+    "format": "tar",
+    "tarFormat": "posix",
+    "root": "/"
+  },
+  "compression": {
+    "algorithm": "zstd",
+    "level": 19,
+    "long": 27
+  },
+  "partSize": 67108864,
+  "parts": [
+    {
+      "file": "part-0000",
+      "bytes": 12903683,
+      "sha256": "21ce3d804923d064d203e53ab8421bcb4dc377702d855219680e7ed4b3af38d3"
+    }
+  ],
+  "compressedBytes": 12903683,
+  "unpackedBytes": 576702166,
+  "entryCount": 10354,
+  "contents": {
+    "path": "/var/tmp/cebp/repro-store/bundles/e06314e305accf7a4a680eef460c3ddf/contents",
+    "sha256": "cfef3e17cfbeb74766ed378e29f3abdbe782eef1fe6ecac2b61e6feb7ac7bfdd"
+  },
+  "roots": {
+    "storeRoot": "/var/tmp/cebp/repro-store",
+    "actionCacheRoot": "/var/tmp/cebp/repro-store/action-cache",
+    "workspaceRoots": [
+      "/var/tmp/cebp/ws"
+    ]
+  },
+  "selection": {
+    "exclude": [],
+    "include": []
+  },
+  "producer": {
+    "version": "0.2.38",
+    "revision": "988974bf740dde6612312a72fcc62b3e6a97b764"
+  },
+  "frozenDevEnvs": [],
+  "reproRevision": "988974bf740dde6612312a72fcc62b3e6a97b764"
+}
