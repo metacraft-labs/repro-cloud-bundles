@@ -23,6 +23,11 @@ REPO=${CEBP_BUNDLE_REPO:-metacraft-labs/repro-cloud-bundles}
 OUT=${CEBP_OUT:-$HOME/.cebp}
 # The bundle is valid only at these absolute paths (Store-Bundles.md section 3).
 export REPRO_STORE_ROOT=/var/tmp/cebp/repro-store
+# Run from the system's tools only. A re-run from a shell that sourced env.sh
+# would otherwise hand restore.sh the bundle's own coreutils, and its cleanup of
+# partially unpacked store paths can delete the libraries those tools load.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+unset __CEBP_HOOK_DONE LD_LIBRARY_PATH
 mkdir -p /var/tmp/cebp
 mkdir -p "$OUT"
 exec > >(tee -a "$OUT/setup.log") 2>&1
@@ -82,15 +87,23 @@ for a in "$@"; do
   fi
   ARGS+=("$a")
 done
+LATEST_JSON=$(curl --proto '=https' -fsS "https://raw.githubusercontent.com/$REPO/$REF/$BUNDLE/x86_64-linux/latest.json")
+NIX_HALF=$(printf '%s' "$LATEST_JSON" | tr -d '\n ' | grep -o '"nix":{"id":"[0-9a-f]*"' | head -1 | grep -o '[0-9a-f]\{32\}' || true)
 T=$(now)
-curl --proto '=https' -fsS "https://raw.githubusercontent.com/$REPO/$REF/$BUNDLE/x86_64-linux/restore.sh" \
-  | bash -s -- "github:$REPO@$REF/$BUNDLE" ${ARGS[@]+"${ARGS[@]}"}
+# A re-run of the same bundle revision whose restore succeeded is a no-op:
+# unpacking over a restored store is what failed on an overlayfs root.
+if [ -n "$NIX_HALF" ] && grep -qs "\"nix_half\":\"$NIX_HALF\"" "$OUT/setup.json" \
+   && grep -qs '"restore_ok":true' "$OUT/setup.json"; then
+  echo "cebp: nix half $NIX_HALF already restored here; skipping restore.sh"
+else
+  curl --proto '=https' -fsS "https://raw.githubusercontent.com/$REPO/$REF/$BUNDLE/x86_64-linux/restore.sh" \
+    | bash -s -- "github:$REPO@$REF/$BUNDLE" ${ARGS[@]+"${ARGS[@]}"}
+fi
 RESTORE_S=$(since "$T")
 echo "cebp: restore done in ${RESTORE_S}s"
 
 # restore.sh exits 0 whatever happens (a session without its bundle is still a
 # session), so check the outcome here and say it loudly.
-LATEST_JSON=$(curl --proto '=https' -fsS "https://raw.githubusercontent.com/$REPO/$REF/$BUNDLE/x86_64-linux/latest.json")
 REPRO_PATH=$(printf '%s' "$LATEST_JSON" | grep -o '"repro": *"/nix/store/[^"]*"' | head -1 | sed 's/.*"\(\/nix\/store\/[^"]*\)"/\1/')
 # A repo-set bundle carries one dev shell per member; take the primary's
 # ("primary": "runquota:default" -> ...-repro-bundle-runquota-default-env.sh),
@@ -141,7 +154,7 @@ NIX_STORE_GIB=$(du -sb /nix/store 2>/dev/null | awk '{printf "%.2f",$1/107374182
 TOTAL_S=$(since "$T0")
 
 cat > "$OUT/setup.json" <<JSON
-{"bundle":"$BUNDLE","repo":"$REPO","latest":"$REF","host":"$(hostname)",
+{"bundle":"$BUNDLE","repo":"$REPO","latest":"$REF","nix_half":"$NIX_HALF","host":"$(hostname)",
  "nproc":$(nproc),"nix_preinstalled":$NIX_PREINSTALLED,
  "nix_s":$NIX_S,"resolve_s":$RESOLVE_S,"restore_s":$RESTORE_S,"total_s":$TOTAL_S,
  "disk_used_before_gib":$DISK_BEFORE,"disk_used_after_gib":$(gib_used),"disk_avail_after_gib":$(gib_avail),

@@ -39,6 +39,14 @@ jobs:
         env:
           REPRO_BUNDLE_STRICT: "1"
         run: bash ./cloud-setup.sh "${{ inputs.bundle }}" --activate
+      - name: Setup again (a re-run from a shell that sourced env.sh is a no-op)
+        env:
+          REPRO_BUNDLE_STRICT: "1"
+        run: |
+          . ~/.cebp/env.sh
+          cp ~/.cebp/setup.json ~/.cebp/setup-first.json
+          bash ./cloud-setup.sh "${{ inputs.bundle }}" --activate
+          grep -q 'skipping restore.sh' ~/.cebp/setup.log
       - name: repro test
         run: |
           . ~/.cebp/env.sh
