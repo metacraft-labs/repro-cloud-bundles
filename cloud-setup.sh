@@ -117,6 +117,9 @@ export REPRO_STORE_ROOT=/var/tmp/cebp/repro-store
 # The bundle's primary dev shell (nim, just, compilers, NIM_LIBVTERM_ZLIB_*): the same
 # environment the bundle's cache was warmed in.
 [ -r "$DEVENV" ] && . "$DEVENV"
+# The captured environment defines the flake's shellHook but does not run it; nix develop
+# does, and some dev shells export their variables only there (GuiAssert's GUI_ASSERT_*).
+if [ -n "\${shellHook:-}" ] && [ -z "\${__CEBP_HOOK_DONE:-}" ]; then __CEBP_HOOK_DONE=1; export __CEBP_HOOK_DONE; eval "\$shellHook" >/dev/null 2>&1 </dev/null || true; fi
 export PATH="$OUT/bin:\$PATH${REPRO_BIN:+:$REPRO_BIN}"
 ENV
 for rc in "$HOME/.bashrc" "$HOME/.profile"; do
