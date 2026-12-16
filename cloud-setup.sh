@@ -71,9 +71,20 @@ RESOLVE_S=$(since "$T")
 echo "cebp: latest=$REF"
 
 # --- 3. Restore --------------------------------------------------------------
+# `--activate` writes /etc/profile.d/zz-repro-bundle.sh and fails the restore when
+# that is not writable (non-root users: Copilot's runner, Cursor, Antigravity).
+# `repro exec` derives the environment itself, so drop it there and say so.
+ACTIVATE=requested
+ARGS=()
+for a in "$@"; do
+  if [ "$a" = --activate ] && ! { [ -w /etc/profile.d ] || [ "$(id -u)" = 0 ]; }; then
+    ACTIVATE="dropped (/etc/profile.d not writable for $(id -un))"; echo "cebp: --activate $ACTIVATE"; continue
+  fi
+  ARGS+=("$a")
+done
 T=$(now)
 curl --proto '=https' -fsS "https://raw.githubusercontent.com/$REPO/$REF/$BUNDLE/x86_64-linux/restore.sh" \
-  | bash -s -- "github:$REPO@$REF/$BUNDLE" "$@"
+  | bash -s -- "github:$REPO@$REF/$BUNDLE" ${ARGS[@]+"${ARGS[@]}"}
 RESTORE_S=$(since "$T")
 echo "cebp: restore done in ${RESTORE_S}s"
 
@@ -119,7 +130,7 @@ cat > "$OUT/setup.json" <<JSON
  "nix_s":$NIX_S,"resolve_s":$RESOLVE_S,"restore_s":$RESTORE_S,"total_s":$TOTAL_S,
  "disk_used_before_gib":$DISK_BEFORE,"disk_used_after_gib":$(gib_used),"disk_avail_after_gib":$(gib_avail),
  "nix_store_gib":${NIX_STORE_GIB:-0},"mem_used_gib":$(mem_used_gib),
- "restore_ok":$RESTORE_OK,"restore_problem":"${WHY# }",
+ "restore_ok":$RESTORE_OK,"activate":"$ACTIVATE","restore_problem":"${WHY# }",
  "repro":"$REPRO","repro_version":"$REPRO_VERSION",
  "finished":"$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
 JSON
