@@ -56,7 +56,7 @@ case "$cmd" in
     T0=$(date +%s.%N)
     set +e; repro exec -- repro test --log=summary --write-report="$R" --stats-groups=cache,timing "$@" >"$LOG" 2>&1; RC=$?; set -e
     WALL=$(awk -v a="$T0" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}')
-    COUNTS=$(tr '\r' '\n' < "$LOG" | grep -o 'TEST-COUNTS:.*' | tail -1)
+    COUNTS=$(tr '\r' '\n' < "$LOG" | grep -o 'TEST-COUNTS:.*' | tail -1 || true)
     python3 -I - "$R" "$N" "$RC" "$WALL" "$COUNTS" <<'PY' | tee -a "$OUT/runs.jsonl"
 import json, sys, collections, shutil, os
 rep, n, rc, wall, counts = sys.argv[1:6]

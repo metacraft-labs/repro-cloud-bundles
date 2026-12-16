@@ -92,7 +92,13 @@ echo "cebp: restore done in ${RESTORE_S}s"
 # session), so check the outcome here and say it loudly.
 LATEST_JSON=$(curl --proto '=https' -fsS "https://raw.githubusercontent.com/$REPO/$REF/$BUNDLE/x86_64-linux/latest.json")
 REPRO_PATH=$(printf '%s' "$LATEST_JSON" | grep -o '"repro": *"/nix/store/[^"]*"' | head -1 | sed 's/.*"\(\/nix\/store\/[^"]*\)"/\1/')
-DEVENV=$(printf '%s' "$LATEST_JSON" | grep -o '"/nix/store/[a-z0-9]*-repro-bundle-[^"]*-env\.sh"' | head -1 | tr -d '"')
+# A repo-set bundle carries one dev shell per member; take the primary's
+# ("primary": "runquota:default" -> ...-repro-bundle-runquota-default-env.sh),
+# and the first one only for a bundle that names no primary.
+PRIMARY=$(printf '%s' "$LATEST_JSON" | grep -o '"primary": *"[^"]*"' | head -1 | sed 's/.*: *"\(.*\)"/\1/' | tr ':' '-')
+DEVENVS=$(printf '%s' "$LATEST_JSON" | grep -o '"/nix/store/[a-z0-9]*-repro-bundle-[^"]*-env\.sh"' | tr -d '"' | sort -u)
+DEVENV=$(printf '%s\n' "$DEVENVS" | grep -m1 -- "-repro-bundle-$PRIMARY-env\.sh\$" || true)
+[ -n "$DEVENV" ] || DEVENV=$(printf '%s\n' "$DEVENVS" | head -1)
 WS_DIR=$(printf '%s' "$LATEST_JSON" | grep -o '"workspace_dir": *"[^"]*"' | head -1 | sed 's/.*: *"\(.*\)"/\1/')
 RESTORE_OK=true; WHY=""
 [ -n "$REPRO_PATH" ] && [ -x "$REPRO_PATH/bin/repro" ] || { RESTORE_OK=false; WHY="$WHY repro($REPRO_PATH) missing;"; }
