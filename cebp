@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# cebp -- work in a restored Reprobuild bundle workspace from a cloud agent session.
+#
+# The bundle's native half (action-cache records) is valid only at the absolute
+# paths it was created at (Reprobuild store bundles require the same store, action-cache and workspace roots):
+#   store root      /var/tmp/cebp/repro-store   (REPRO_STORE_ROOT)
+#   workspace root  /var/tmp/cebp/ws
+# so builds that should hit the cache run in /var/tmp/cebp/ws/<repo>, not in the
+# checkout the cloud service cloned. This tool moves work between the two.
+#
+#   cebp enter [SRC]   check out SRC's current branch and HEAD in the bundle
+#                      workspace (SRC: the service's checkout; default: the git
+#                      toplevel of the current directory). Only changed files
+#                      are touched, so restored mtimes survive.
+#   cebp back  [SRC]   bring the workspace's commits back into SRC (fast-forward
+#                      of SRC's branch), so the service pushes them as usual.
+#   cebp test  [ARGS]  `repro exec -- repro test` in the workspace, timed, with a cache report;
+#                      appends a JSON line to ~/.cebp/runs.jsonl and prints it.
+#   cebp report        print setup metrics and every recorded run.
+set -euo pipefail
+WS=${CEBP_WS:-/var/tmp/cebp/ws}
+export REPRO_STORE_ROOT=${REPRO_STORE_ROOT:-/var/tmp/cebp/repro-store}
+OUT=${CEBP_OUT:-$HOME/.cebp}
+mkdir -p "$OUT"
+
+src_of() { if [ -n "${1:-}" ]; then (cd "$1" && git rev-parse --show-toplevel); else git rev-parse --show-toplevel; fi; }
+member_of() { basename "$(git -C "$1" remote get-url origin 2>/dev/null | sed 's/\.git$//')"; }
+
+cmd=${1:-report}; shift || true
+case "$cmd" in
+  enter)
+    SRC=$(src_of "${1:-}"); M=$(member_of "$SRC"); DST="$WS/$M"
+    [ -d "$DST/.git" ] || { echo "cebp: $DST is not a restored checkout" >&2; exit 1; }
+    BR=$(git -C "$SRC" rev-parse --abbrev-ref HEAD)
+    git -C "$DST" remote remove cebp-src 2>/dev/null || true
+    git -C "$DST" remote add cebp-src "$SRC"
+    git -C "$DST" fetch -q cebp-src "+HEAD:refs/remotes/cebp-src/HEAD"
+    git -C "$DST" checkout -q -B "$BR" refs/remotes/cebp-src/HEAD
+    echo "cebp: $DST now at $BR $(git -C "$DST" rev-parse --short HEAD) (from $SRC)"
+    echo "cebp: work and build there; run 'cebp back $SRC' before pushing"
+    ;;
+  back)
+    SRC=$(src_of "${1:-}"); M=$(member_of "$SRC"); DST="$WS/$M"
+    BR=$(git -C "$DST" rev-parse --abbrev-ref HEAD)
+    git -C "$SRC" fetch -q "$DST" "$BR"
+    git -C "$SRC" merge -q --ff-only FETCH_HEAD
+    echo "cebp: $SRC $(git -C "$SRC" rev-parse --abbrev-ref HEAD) at $(git -C "$SRC" rev-parse --short HEAD)"
+    ;;
+  test)
+    D=$(pwd); case "$D" in "$WS"/*) ;; *) echo "cebp: run from inside $WS/<repo> (see 'cebp enter')" >&2; exit 1;; esac
+    N=$(( $(wc -l < "$OUT/runs.jsonl" 2>/dev/null || echo 0) + 1 ))
+    R="$OUT/run$N-report.json"; LOG="$OUT/run$N.log"
+    PEAK_BEFORE=$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
+    T0=$(date +%s.%N)
+    set +e; repro exec -- repro test --log=summary --write-report="$R" --stats-groups=cache,timing "$@" >"$LOG" 2>&1; RC=$?; set -e
+    WALL=$(awk -v a="$T0" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}')
+    COUNTS=$(tr '\r' '\n' < "$LOG" | grep -o 'TEST-COUNTS:.*' | tail -1)
+    python3 -I - "$R" "$N" "$RC" "$WALL" "$COUNTS" <<'PY' | tee -a "$OUT/runs.jsonl"
+import json, sys, collections, shutil, os
+rep, n, rc, wall, counts = sys.argv[1:6]
+try:
+    a = json.load(open(rep))["actions"]
+except Exception as e:
+    a = []
+dec = collections.Counter(x.get("cacheDecision") for x in a)
+mem = dict(l.split(":", 1) for l in open("/proc/meminfo"))
+kb = lambda k: int(mem[k].split()[0])
+try: peak = int(open("/sys/fs/cgroup/memory.peak").read()) / 2**30
+except Exception: peak = None
+du = shutil.disk_usage("/")
+print(json.dumps({"run": int(n), "exit": int(rc), "wall_s": float(wall), "tests": counts,
+  "actions": len(a), "launched": sum(1 for x in a if x.get("launched")),
+  "cache_hits": dec.get("cdHit", 0), "cache_misses": dec.get("cdMiss", 0),
+  "cgroup_mem_peak_gib": None if peak is None else round(peak, 2),
+  "mem_used_gib": round((kb("MemTotal") - kb("MemAvailable")) / 2**20, 2),
+  "disk_used_gib": round(du.used / 2**30, 2), "disk_free_gib": round(du.free / 2**30, 2)}))
+PY
+    echo "cebp: full log $LOG, report $R"
+    ;;
+  report)
+    echo "== setup"; cat "$OUT/setup.json" 2>/dev/null || echo "(no setup.json)"
+    echo "== runs"; cat "$OUT/runs.jsonl" 2>/dev/null || echo "(no runs)"
+    echo "== now"; df -h / | tail -1; free -g | sed -n 2p
+    ;;
+  *) sed -n 2,22p "$0"; exit 2;;
+esac

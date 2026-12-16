@@ -1,0 +1,50 @@
+# Restore a published bundle on a fresh GitHub-hosted VM and measure whether
+# Reprobuild's action cache is reused (CEBP pilot check
+# cebp_m1_public_restore_reuses_the_action_cache).
+#   cached:  restore, then `repro test` against the bundle's store root.
+#   control: restore, then `repro test` against an empty store root; every
+#            compile action must run, or the cached arm proves nothing.
+name: restore-check
+on:
+  workflow_dispatch:
+    inputs:
+      bundle:
+        description: bundle name (directory on the latest branch)
+        default: nim-libvterm
+      member:
+        description: workspace member to test
+        default: nim-libvterm
+jobs:
+  restore:
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [cached, control]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk
+        run: df -h /
+      - name: Setup (Nix + bundle restore)
+        env:
+          REPRO_BUNDLE_STRICT: "1"
+        run: bash ./cloud-setup.sh "${{ inputs.bundle }}" --activate
+      - name: repro test
+        run: |
+          . ~/.cebp/env.sh
+          if [ "${{ matrix.arm }}" = control ]; then export REPRO_STORE_ROOT=/var/tmp/cebp/empty-store; fi
+          cd "/var/tmp/cebp/ws/${{ inputs.member }}"
+          cebp test || true
+          cebp report
+      - name: Upload metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cebp-${{ matrix.arm }}
+          path: |
+            ~/.cebp/*.json
+            ~/.cebp/*.jsonl
+            ~/.cebp/*.log
+            /var/log/repro-bundle.log
+          if-no-files-found: warn
