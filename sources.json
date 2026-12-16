@@ -1,0 +1,29 @@
+{
+  "id": "3b73ab5f1def47cb8b6b0555ef4215b0",
+  "workspace_dir": "/var/tmp/cebp/ws",
+  "unpacked_bytes": 4638933,
+  "compressed_bytes": 1853735,
+  "parts": [
+    {
+      "file": "part-0000",
+      "bytes": 1853735,
+      "sha256": "68369f122cf3f8567a650b74b3b28a7f0067a3f33dc588b65d9404d8d8f605e4"
+    }
+  ],
+  "repos": {
+    ".": {
+      "branch": "main",
+      "rev": "d88fa9b70f6abc7a6163643c18b72890aed22aac",
+      "origin": ""
+    },
+    "GuiAssert": {
+      "branch": "agents",
+      "rev": "5cf47230503f41dc72296c4fe9b5aec90b8ec046",
+      "origin": "https://github.com/metacraft-labs/GuiAssert.git"
+    }
+  },
+  "state_files": {
+    ".repro/workspace-state.toml": "acca3a89f68bdeba6ec8ff5d3d3cf64e0854a2876f94617830253fea4865a6f8",
+    "workspace-projects.md": "e369aa1658b05f050689b9be7bab9f14afa5a553395839551734ead6f8ca3306"
+  }
+}
