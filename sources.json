@@ -1,0 +1,123 @@
+{
+  "id": "23f981d16ccdd951f38fc85c003ecd20",
+  "workspace_dir": "/var/tmp/cebp/ws",
+  "unpacked_bytes": 1324561791,
+  "compressed_bytes": 1111633189,
+  "parts": [
+    {
+      "file": "part-0000",
+      "bytes": 67108864,
+      "sha256": "459e01171df784d10a235ff514f957e70d73a87a4200dc579a577051774fca62"
+    },
+    {
+      "file": "part-0001",
+      "bytes": 67108864,
+      "sha256": "1d2a676979417058a1243dcfde3ff377594400dc325deaf2ac489499d686e9c3"
+    },
+    {
+      "file": "part-0002",
+      "bytes": 67108864,
+      "sha256": "aba671058c49b80b19e699fd6df6b1cdae6d0aced15fed2a0d5e9c5fb107430b"
+    },
+    {
+      "file": "part-0003",
+      "bytes": 67108864,
+      "sha256": "5f76b836e9301f1d832e7656dde339b09a2d3aadcc797a81b102c35848dda5ea"
+    },
+    {
+      "file": "part-0004",
+      "bytes": 67108864,
+      "sha256": "cb9eead5c6c30d264921ffbe85e1d05fc194c7a662935e31beebaf5d4c45a1b5"
+    },
+    {
+      "file": "part-0005",
+      "bytes": 67108864,
+      "sha256": "246c59bffbfa3e6d64e6e9898001d29136547051b06d5c14d3116a7a9c4423b1"
+    },
+    {
+      "file": "part-0006",
+      "bytes": 67108864,
+      "sha256": "3110397b6c319438ff55520661b1ea673927b747c9f057d9381ccd58c4757a30"
+    },
+    {
+      "file": "part-0007",
+      "bytes": 67108864,
+      "sha256": "072425e6f5fb7a4c4386d6ed8eac12ab404264943cc376b775ca40f613e77f5b"
+    },
+    {
+      "file": "part-0008",
+      "bytes": 67108864,
+      "sha256": "1781401fb6f1c6f52bc9b20093ed8bc1d64af1f7d514a87f3cfe1309f26227f7"
+    },
+    {
+      "file": "part-0009",
+      "bytes": 67108864,
+      "sha256": "85159359c186dcd046c59200d5d3fd8e0acf928bc4885642b6d9a5d5bfd8299b"
+    },
+    {
+      "file": "part-0010",
+      "bytes": 67108864,
+      "sha256": "2a76f1498c401b31cb9f3e9e88cf851a3ff427ea8515d7c23551927e073c4734"
+    },
+    {
+      "file": "part-0011",
+      "bytes": 67108864,
+      "sha256": "fcef6dcfdddf3ec6cbe5a2fc4e46ab08ef6553a77d56a810f92f6f4bf7228c50"
+    },
+    {
+      "file": "part-0012",
+      "bytes": 67108864,
+      "sha256": "9768f8d664e879053e16bc8f310de676f060d8e6d92683ddd36b45bf20eb983c"
+    },
+    {
+      "file": "part-0013",
+      "bytes": 67108864,
+      "sha256": "447aa88b8d24737353ff66fe8281d7021457006e462ec20ef22a9658dcc3fa77"
+    },
+    {
+      "file": "part-0014",
+      "bytes": 67108864,
+      "sha256": "01ae75af55b765b5ff6dcdb4782f76afd18031a2e57868164c1d10fdb53e8426"
+    },
+    {
+      "file": "part-0015",
+      "bytes": 67108864,
+      "sha256": "2765de22085ac21f6d2a6bb37a079b0763539bd69ce5c0c392af5b9e7c71f5ff"
+    },
+    {
+      "file": "part-0016",
+      "bytes": 37891365,
+      "sha256": "399d8a75119fa6b90b5657867503d1b947bd1c2e556e2f397aa2314e3fcc6928"
+    }
+  ],
+  "repos": {
+    ".": {
+      "branch": "main",
+      "rev": "e3dbf94753e74e8f8c9beda21bb9ade47c678196",
+      "origin": ""
+    },
+    "nim-shm-lease": {
+      "branch": "agents",
+      "rev": "034e641df1a3e81ca05e356e399c862ef66c3951",
+      "origin": "https://github.com/metacraft-labs/nim-shm-lease.git"
+    },
+    "nim-shm-queue": {
+      "branch": "agents",
+      "rev": "b0b2bb7f360b74da44d0d763bad09800bd29d6a5",
+      "origin": "https://github.com/metacraft-labs/nim-shm-queue.git"
+    },
+    "reprobuild": {
+      "branch": "agents",
+      "rev": "303e82a8658c3d1ab462b64137800184c7861d3e",
+      "origin": "https://github.com/metacraft-labs/reprobuild.git"
+    },
+    "runquota": {
+      "branch": "agents",
+      "rev": "d73f76e49f4b150a5507adba8dcc48918b32d4d9",
+      "origin": "https://github.com/metacraft-labs/runquota.git"
+    }
+  },
+  "state_files": {
+    "workspace-projects.md": "e369aa1658b05f050689b9be7bab9f14afa5a553395839551734ead6f8ca3306"
+  }
+}
