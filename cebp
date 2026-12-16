@@ -49,7 +49,7 @@ case "$cmd" in
     ;;
   test)
     D=$(pwd); case "$D" in "$WS"/*) ;; *) echo "cebp: run from inside $WS/<repo> (see 'cebp enter')" >&2; exit 1;; esac
-    N=$(( $(cat "$OUT/runs.jsonl" 2>/dev/null | wc -l) + 1 ))
+    N=1; if [ -f "$OUT/runs.jsonl" ]; then N=$(( $(wc -l < "$OUT/runs.jsonl") + 1 )); fi
     R="$OUT/run$N-report.json"; LOG="$OUT/run$N.log"
     PEAK_BEFORE=$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
     T0=$(date +%s.%N)
