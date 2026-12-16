@@ -16,6 +16,7 @@
 #                      of SRC's branch), so the service pushes them as usual.
 #   cebp test  [ARGS]  `repro exec -- repro test` in the workspace, timed, with a cache report;
 #                      appends a JSON line to ~/.cebp/runs.jsonl and prints it.
+#   cebp run -- CMD    any command, timed, recorded in ~/.cebp/runs.jsonl.
 #   cebp report        print setup metrics and every recorded run.
 set -Eeuo pipefail
 trap 'echo "cebp: failed at line $LINENO: $BASH_COMMAND (exit $?)" >&2' ERR
@@ -77,6 +78,25 @@ print(json.dumps({"run": int(n), "exit": int(rc), "wall_s": float(wall), "tests"
   "disk_used_gib": round(du.used / 2**30, 2), "disk_free_gib": round(du.free / 2**30, 2)}))
 PY
     echo "cebp: full log $LOG, report $R"
+    ;;
+  run)
+    # cebp run -- CMD...: any command, timed, recorded like `test` (no cache columns).
+    [ "${1:-}" = -- ] && shift
+    N=1; if [ -f "$OUT/runs.jsonl" ]; then N=$(( $(wc -l < "$OUT/runs.jsonl") + 1 )); fi
+    LOG="$OUT/run$N.log"; T0=$(date +%s.%N)
+    set +e; "$@" >"$LOG" 2>&1; RC=$?; set -e
+    WALL=$(awk -v a="$T0" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}')
+    python3 -I - "$N" "$RC" "$WALL" "$*" <<'PY' | tee -a "$OUT/runs.jsonl"
+import json, sys, shutil
+n, rc, wall, cmd = sys.argv[1:5]
+mem = dict(l.split(":", 1) for l in open("/proc/meminfo"))
+kb = lambda k: int(mem[k].split()[0])
+du = shutil.disk_usage("/")
+print(json.dumps({"run": int(n), "cmd": cmd[:200], "exit": int(rc), "wall_s": float(wall),
+  "mem_used_gib": round((kb("MemTotal") - kb("MemAvailable")) / 2**20, 2),
+  "disk_used_gib": round(du.used / 2**30, 2), "disk_free_gib": round(du.free / 2**30, 2)}))
+PY
+    echo "cebp: full log $LOG (last lines below)"; tail -15 "$LOG"
     ;;
   report)
     echo "== setup"; cat "$OUT/setup.json" 2>/dev/null || echo "(no setup.json)"

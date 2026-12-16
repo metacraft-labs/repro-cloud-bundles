@@ -14,6 +14,9 @@ on:
       member:
         description: workspace member to test
         default: nim-libvterm
+      cmd:
+        description: extra command run in the member after `cebp test` (e.g. `just test`)
+        default: ''
 jobs:
   restore:
     strategy:
@@ -36,6 +39,7 @@ jobs:
           if [ "${{ matrix.arm }}" = control ]; then export REPRO_STORE_ROOT=/var/tmp/cebp/empty-store; fi
           cd "/var/tmp/cebp/ws/${{ inputs.member }}"
           cebp test || true
+          if [ -n "${{ inputs.cmd }}" ]; then cebp run -- bash -c "${{ inputs.cmd }}" || true; fi
           cebp report
       - name: Upload metrics
         if: always()
