@@ -1,0 +1,29 @@
+{
+  "id": "3cac94801e575be0cc502904aace8ca8",
+  "workspace_dir": "/var/tmp/cebp/ws",
+  "unpacked_bytes": 1637548,
+  "compressed_bytes": 638400,
+  "parts": [
+    {
+      "file": "part-0000",
+      "bytes": 638400,
+      "sha256": "f619c044360e0ea34bbb316a97ade4f45b80d9da11e92979085217ee7f6e8827"
+    }
+  ],
+  "repos": {
+    ".": {
+      "branch": "main",
+      "rev": "b8d8853266db1404e3b6420721124a4bb7c2750b",
+      "origin": ""
+    },
+    "nim-libvterm": {
+      "branch": "agents",
+      "rev": "466ec58068434b36ca304950dad93bba00e93ad4",
+      "origin": "https://github.com/metacraft-labs/nim-libvterm"
+    }
+  },
+  "state_files": {
+    ".repro/workspace-state.toml": "acca3a89f68bdeba6ec8ff5d3d3cf64e0854a2876f94617830253fea4865a6f8",
+    "workspace-projects.md": "e369aa1658b05f050689b9be7bab9f14afa5a553395839551734ead6f8ca3306"
+  }
+}
