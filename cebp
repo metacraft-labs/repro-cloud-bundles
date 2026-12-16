@@ -19,7 +19,7 @@
 #   cebp run -- CMD    any command, timed, recorded in ~/.cebp/runs.jsonl.
 #   cebp report        print setup metrics and every recorded run.
 set -Eeuo pipefail
-trap 'echo "cebp: failed at line $LINENO: $BASH_COMMAND (exit $?)" >&2' ERR
+trap '[[ $- == *e* ]] && echo "cebp: failed at line $LINENO: $BASH_COMMAND (exit $?)" >&2' ERR
 WS=${CEBP_WS:-/var/tmp/cebp/ws}
 export REPRO_STORE_ROOT=${REPRO_STORE_ROOT:-/var/tmp/cebp/repro-store}
 OUT=${CEBP_OUT:-$HOME/.cebp}
