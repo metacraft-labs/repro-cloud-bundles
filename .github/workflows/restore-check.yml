@@ -17,6 +17,12 @@ on:
       cmd:
         description: extra command run in the member after `cebp test` (e.g. `just test`)
         default: ''
+      remote:
+        description: optional git URL whose ref is checked out in the member before testing (a provider's branch)
+        default: ''
+      ref:
+        description: the ref to check out from `remote`
+        default: ''
 jobs:
   restore:
     strategy:
@@ -38,6 +44,11 @@ jobs:
           . ~/.cebp/env.sh
           if [ "${{ matrix.arm }}" = control ]; then export REPRO_STORE_ROOT=/var/tmp/cebp/empty-store; fi
           cd "/var/tmp/cebp/ws/${{ inputs.member }}"
+          if [ -n "${{ inputs.remote }}" ]; then
+            git fetch --depth=50 "${{ inputs.remote }}" "${{ inputs.ref }}"
+            git checkout -q FETCH_HEAD
+            git log -1 --format='testing %h %s'
+          fi
           cebp test || true
           if [ -n "${{ inputs.cmd }}" ]; then cebp run -- bash -c "${{ inputs.cmd }}" || true; fi
           cebp report
