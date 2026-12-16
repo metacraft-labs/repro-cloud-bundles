@@ -98,7 +98,10 @@ RESTORE_OK=true; WHY=""
 [ -n "$REPRO_PATH" ] && [ -x "$REPRO_PATH/bin/repro" ] || { RESTORE_OK=false; WHY="$WHY repro($REPRO_PATH) missing;"; }
 [ -n "$DEVENV" ] && [ -r "$DEVENV" ] || { RESTORE_OK=false; WHY="$WHY dev shell env($DEVENV) missing;"; }
 [ -n "$WS_DIR" ] && [ -d "$WS_DIR" ] || { RESTORE_OK=false; WHY="$WHY workspace($WS_DIR) missing;"; }
-[ -d "$REPRO_STORE_ROOT/action-cache" ] || { RESTORE_OK=false; WHY="$WHY action cache missing;"; }
+# Only a bundle with a native half restores an action cache.
+if printf '%s' "$LATEST_JSON" | grep -q '"native-store/[0-9a-f]'; then
+  [ -d "$REPRO_STORE_ROOT/action-cache" ] || { RESTORE_OK=false; WHY="$WHY action cache missing;"; }
+fi
 if [ "$RESTORE_OK" = true ]; then echo "cebp: RESTORE OK"; else
   echo "cebp: RESTORE FAILED:$WHY see /var/log/repro-bundle.log"; tail -5 /var/log/repro-bundle.log 2>/dev/null || true; fi
 
