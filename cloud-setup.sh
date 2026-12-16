@@ -77,12 +77,24 @@ curl --proto '=https' -fsS "https://raw.githubusercontent.com/$REPO/$REF/$BUNDLE
 RESTORE_S=$(since "$T")
 echo "cebp: restore done in ${RESTORE_S}s"
 
+# restore.sh exits 0 whatever happens (a session without its bundle is still a
+# session), so check the outcome here and say it loudly.
+LATEST_JSON=$(curl --proto '=https' -fsS "https://raw.githubusercontent.com/$REPO/$REF/$BUNDLE/x86_64-linux/latest.json")
+REPRO_PATH=$(printf '%s' "$LATEST_JSON" | grep -o '"repro": *"/nix/store/[^"]*"' | head -1 | sed 's/.*"\(\/nix\/store\/[^"]*\)"/\1/')
+WS_DIR=$(printf '%s' "$LATEST_JSON" | grep -o '"workspace_dir": *"[^"]*"' | head -1 | sed 's/.*: *"\(.*\)"/\1/')
+RESTORE_OK=true; WHY=""
+[ -n "$REPRO_PATH" ] && [ -x "$REPRO_PATH/bin/repro" ] || { RESTORE_OK=false; WHY="$WHY repro($REPRO_PATH) missing;"; }
+[ -n "$WS_DIR" ] && [ -d "$WS_DIR" ] || { RESTORE_OK=false; WHY="$WHY workspace($WS_DIR) missing;"; }
+[ -d "$REPRO_STORE_ROOT/action-cache" ] || { RESTORE_OK=false; WHY="$WHY action cache missing;"; }
+if [ "$RESTORE_OK" = true ]; then echo "cebp: RESTORE OK"; else
+  echo "cebp: RESTORE FAILED:$WHY see /var/log/repro-bundle.log"; tail -5 /var/log/repro-bundle.log 2>/dev/null || true; fi
+
 # Make the environment reach every later shell, login or not: the agent's tool
 # shells read ~/.bashrc; `--activate` additionally writes /etc/profile.d when root.
 mkdir -p "$OUT/bin"
 curl --proto '=https' -fsSL "https://raw.githubusercontent.com/$REPO/main/cebp" -o "$OUT/bin/cebp"
 chmod +x "$OUT/bin/cebp"
-REPRO_BIN=$(ls -d /nix/store/*-reprobuild-*/bin 2>/dev/null | head -1 || true)
+REPRO_BIN=${REPRO_PATH:+$REPRO_PATH/bin}
 cat > "$OUT/env.sh" <<ENV
 export REPRO_STORE_ROOT=/var/tmp/cebp/repro-store
 [ -e "\$HOME/.nix-profile/etc/profile.d/nix.sh" ] && . "\$HOME/.nix-profile/etc/profile.d/nix.sh"
@@ -97,7 +109,6 @@ done
 . "$OUT/env.sh"
 
 REPRO=$(command -v repro || true)
-[ -n "$REPRO" ] || REPRO=$(ls -d /nix/store/*-reprobuild-*/bin/repro 2>/dev/null | head -1 || true)
 REPRO_VERSION=$([ -n "$REPRO" ] && "$REPRO" --version 2>/dev/null | head -1 || echo none)
 NIX_STORE_GIB=$(du -sb /nix/store 2>/dev/null | awk '{printf "%.2f",$1/1073741824}')
 TOTAL_S=$(since "$T0")
@@ -108,8 +119,11 @@ cat > "$OUT/setup.json" <<JSON
  "nix_s":$NIX_S,"resolve_s":$RESOLVE_S,"restore_s":$RESTORE_S,"total_s":$TOTAL_S,
  "disk_used_before_gib":$DISK_BEFORE,"disk_used_after_gib":$(gib_used),"disk_avail_after_gib":$(gib_avail),
  "nix_store_gib":${NIX_STORE_GIB:-0},"mem_used_gib":$(mem_used_gib),
+ "restore_ok":$RESTORE_OK,"restore_problem":"${WHY# }",
  "repro":"$REPRO","repro_version":"$REPRO_VERSION",
  "finished":"$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
 JSON
 echo "cebp: metrics in $OUT/setup.json"
 cat "$OUT/setup.json"
+# Fail the step only when asked to (CI); a provider's setup must not abort the session.
+[ "$RESTORE_OK" = true ] || [ "${REPRO_BUNDLE_STRICT:-0}" != 1 ] || exit 1
