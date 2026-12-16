@@ -50,7 +50,7 @@ esac
 # nix.sh reads variables a setup script may not have; -u would end the script.
 set +u; [ -r /etc/profile.d/nix.sh ] && . /etc/profile.d/nix.sh >/dev/null 2>&1; set -u
 NIX_DIR='x86_64-linux/nix/65d79b7257001164985189e98391d10b'
-LATEST_SHA256=b587fbb0be82547501e75f1be698ad797bfea3f74d34fbef485af54163dfb946
+LATEST_SHA256=a5ea414ead7184f34476d0ef2db77f27c3ee2c2aa0389e35d350aecde2317d4b
 ZSTD='/nix/store/91jddg4g6788ilnk3kww8j8jhxhzk6d3-zstd-1.5.7-bin'
 REPRO='/nix/store/r7g3mirx11xvkbanp0y0fggyxml03kv1-reprobuild-0.2.38'
 NIX_UNPACKED=4229462000

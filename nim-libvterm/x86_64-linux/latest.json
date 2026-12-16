@@ -8,7 +8,7 @@
     ".",
     "nim-libvterm"
   ],
-  "created": "2026-12-16T12:19:16Z",
+  "created": "2026-12-16T13:05:25Z",
   "repro": {
     "version": "0.2.38",
     "revision": "988974bf740dde6612312a72fcc62b3e6a97b764"
@@ -434,7 +434,7 @@
     "native_store": {
       "schema": "reprobuild.store-bundle.v2",
       "half": "native-store",
-      "bundleId": "7ab8d7f35b510d9cbb3042ff980cc9a4",
+      "bundleId": "e06314e305accf7a4a680eef460c3ddf",
       "archive": {
         "format": "tar",
         "tarFormat": "posix",
@@ -449,16 +449,16 @@
       "parts": [
         {
           "file": "part-0000",
-          "bytes": 11648212,
-          "sha256": "05a1cf5ed00b3409c04734c05442e35039f40a6bc10eee220530f016c2169adc"
+          "bytes": 12903683,
+          "sha256": "21ce3d804923d064d203e53ab8421bcb4dc377702d855219680e7ed4b3af38d3"
         }
       ],
-      "compressedBytes": 11648212,
-      "unpackedBytes": 465000349,
-      "entryCount": 8690,
+      "compressedBytes": 12903683,
+      "unpackedBytes": 576702166,
+      "entryCount": 10354,
       "contents": {
-        "path": "/var/tmp/cebp/repro-store/bundles/7ab8d7f35b510d9cbb3042ff980cc9a4/contents",
-        "sha256": "e32a5873da4faee234e3d34dc501018b15a5d981fbfcfa05bf4a484c25560a24"
+        "path": "/var/tmp/cebp/repro-store/bundles/e06314e305accf7a4a680eef460c3ddf/contents",
+        "sha256": "cfef3e17cfbeb74766ed378e29f3abdbe782eef1fe6ecac2b61e6feb7ac7bfdd"
       },
       "roots": {
         "storeRoot": "/var/tmp/cebp/repro-store",
@@ -477,8 +477,8 @@
       },
       "frozenDevEnvs": [],
       "reproRevision": "988974bf740dde6612312a72fcc62b3e6a97b764",
-      "dir": "x86_64-linux/native-store/7ab8d7f35b510d9cbb3042ff980cc9a4"
+      "dir": "x86_64-linux/native-store/e06314e305accf7a4a680eef460c3ddf"
     }
   },
-  "unpacked_bytes": 4696099897
+  "unpacked_bytes": 4807801714
 }
