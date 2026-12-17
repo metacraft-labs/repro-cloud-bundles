@@ -23,6 +23,12 @@ trap '[[ $- == *e* ]] && echo "cebp: failed at line $LINENO: $BASH_COMMAND (exit
 WS=${CEBP_WS:-/var/tmp/cebp/ws}
 export REPRO_STORE_ROOT=${REPRO_STORE_ROOT:-/var/tmp/cebp/repro-store}
 OUT=${CEBP_OUT:-$HOME/.cebp}
+# Run numbers come from a counter taken under a lock at start, so overlapping
+# runs (one in the background, another in the foreground) never share one.
+next_run() {
+  ( flock 9; n=$(( $(cat "$OUT/run-counter" 2>/dev/null || { [ -f "$OUT/runs.jsonl" ] && wc -l < "$OUT/runs.jsonl"; } || echo 0) + 1 ))
+    echo "$n" > "$OUT/run-counter"; echo "$n" ) 9>"$OUT/run-counter.lock"
+}
 mkdir -p "$OUT"
 
 src_of() { if [ -n "${1:-}" ]; then (cd "$1" && git rev-parse --show-toplevel); else git rev-parse --show-toplevel; fi; }
@@ -50,7 +56,7 @@ case "$cmd" in
     ;;
   test)
     D=$(pwd); case "$D" in "$WS"/*) ;; *) echo "cebp: run from inside $WS/<repo> (see 'cebp enter')" >&2; exit 1;; esac
-    N=1; if [ -f "$OUT/runs.jsonl" ]; then N=$(( $(wc -l < "$OUT/runs.jsonl") + 1 )); fi
+    N=$(next_run)
     R="$OUT/run$N-report.json"; LOG="$OUT/run$N.log"
     PEAK_BEFORE=$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
     T0=$(date +%s.%N)
@@ -82,7 +88,7 @@ PY
   run)
     # cebp run -- CMD...: any command, timed, recorded like `test` (no cache columns).
     [ "${1:-}" = -- ] && shift
-    N=1; if [ -f "$OUT/runs.jsonl" ]; then N=$(( $(wc -l < "$OUT/runs.jsonl") + 1 )); fi
+    N=$(next_run)
     LOG="$OUT/run$N.log"; T0=$(date +%s.%N)
     set +e; "$@" >"$LOG" 2>&1; RC=$?; set -e
     WALL=$(awk -v a="$T0" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}')
